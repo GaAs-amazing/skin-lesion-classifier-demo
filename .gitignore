@@ -1,0 +1,36 @@
+# Python 运行时与虚拟环境
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+.venv/
+ENV/
+build/
+dist/
+*.egg-info/
+
+# 编辑器与IDE配置
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# 数据集与原始图像（绝对不可上传至Git）
+data/raw/
+data/processed/*.jpg
+data/processed/*.png
+
+# 训练权重与日志（大文件，不可直接Git管理）
+checkpoints/*.pth
+checkpoints/*.pt
+runs/
+logs/
+*.log
+
+# Jupyter Notebook 临时文件
+.ipynb_checkpoints/
