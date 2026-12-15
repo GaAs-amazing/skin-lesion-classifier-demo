@@ -24,6 +24,12 @@ Thumbs.db
 data/raw/
 data/processed/*.jpg
 data/processed/*.png
+data/synthetic_raw/
+data/synthetic_processed/
+
+# 划分文件（由 src/dataset.py 生成，可复现，不需要提交）
+data/processed/*.csv
+data/processed/*.json
 
 # 训练权重与日志（大文件，不可直接Git管理）
 checkpoints/*.pth
@@ -32,5 +38,17 @@ runs/
 logs/
 *.log
 
+# 训练与评估产物（可由脚本重新生成）
+outputs/
+
+# 预训练权重缓存与本地依赖
+.torch_cache/
+tmp/
+*.part
+
 # Jupyter Notebook 临时文件
 .ipynb_checkpoints/
+
+# Gradio 运行时缓存
+gradio/
+report.html
