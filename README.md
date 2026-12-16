@@ -1,7 +1,24 @@
 # 基于深度学习的皮肤病变辅助分类演示系统
 
 > 《人工智能导论》课程大作业 / 深度学习综合实训项目  
+> 🌐 **在线演示：<https://gaas-amazing.github.io/skin-lesion-classifier-demo/>**（浏览器本地推理，无需安装）  
 > ⚠️ **免责声明：本项目仅用于课程实验教学与算法演示，不具备临床诊断效力，不可作为医疗诊断依据。**
+
+---
+
+## 🌐 在线网页版（GitHub Pages）
+
+仓库的 `docs/` 目录是一个**纯静态网页**，已通过 GitHub Pages 发布为公开站点：
+
+**<https://gaas-amazing.github.io/skin-lesion-classifier-demo/>**
+
+任何人都能直接打开，无需安装 Python 或下载项目：
+
+- 三个模型导出为 ONNX（`docs/models/*.onnx`），用 `onnxruntime-web` 在**浏览器本地**完成真实推理；
+- 图片不会上传到服务器，纯前端静态托管；
+- 页面包含：上传/示例图、模型切换、四类置信度、科普与免责声明、真实测试集指标表、混淆矩阵与训练曲线。
+
+复现发布：仓库 Settings → Pages → Source 选择 `main` 分支 `/docs` 目录即可。
 
 ---
 
