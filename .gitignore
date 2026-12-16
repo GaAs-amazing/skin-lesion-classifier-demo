@@ -52,3 +52,7 @@ tmp/
 # Gradio 运行时缓存
 gradio/
 report.html
+
+# HuggingFace / 本地导出临时目录
+web_models_tmp/
+
