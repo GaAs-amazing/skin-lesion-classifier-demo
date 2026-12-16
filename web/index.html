@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>皮肤病变辅助分类系统 · HAM10000 深度学习演示</title>
+<meta name="description" content="基于 HAM10000 皮肤镜数据的四分类深度学习演示系统：自建CNN、ResNet18 与 MobileNetV2 对比，模型在浏览器本地推理。">
+<style>
+  :root {
+    --bg: #f6f8fb; --card: #fff; --ink: #1a2233; --muted: #5b6675;
+    --line: #dde3ec; --brand: #2f6fd0; --brand-dark: #1f4f9e;
+    --ok: #1e9e6a; --warn: #c9851a; --bad: #c0392b;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
+         background: var(--bg); color: var(--ink); line-height: 1.65; }
+  a { color: var(--brand); }
+  header { background: linear-gradient(135deg, #183a6b, #2f6fd0); color: #fff; padding: 34px 20px 26px; }
+  header .wrap { max-width: 1080px; margin: 0 auto; }
+  header h1 { margin: 0 0 6px; font-size: 30px; letter-spacing: .3px; }
+  header p { margin: 0; opacity: .92; font-size: 15px; }
+  header .badges { margin-top: 14px; display: flex; gap: 8px; flex-wrap: wrap; }
+  header .badge { background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.3);
+                  padding: 3px 10px; border-radius: 999px; font-size: 12.5px; }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
+  main { padding: 22px 0 40px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+          padding: 18px 20px; margin-bottom: 18px; box-shadow: 0 1px 2px rgba(16,32,60,.04); }
+  .card h2 { margin: 0 0 12px; font-size: 18px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+  .drop { border: 2px dashed #b9c6da; border-radius: 10px; background: #fbfcfe;
+          min-height: 260px; display: flex; align-items: center; justify-content: center;
+          flex-direction: column; text-align: center; padding: 14px; cursor: pointer; }
+  .drop img { max-width: 100%; max-height: 300px; border-radius: 8px; }
+  .drop .hint { color: var(--muted); font-size: 13.5px; }
+  .btn { appearance: none; border: 0; border-radius: 8px; padding: 10px 16px; font-size: 14.5px;
+         cursor: pointer; background: var(--brand); color: #fff; font-weight: 600; }
+  .btn:hover { background: var(--brand-dark); }
+  .btn:disabled { background: #b7c4d8; cursor: not-allowed; }
+  .btn.secondary { background: #eef2f8; color: #2a3b55; font-weight: 500; }
+  .btn.secondary:hover { background: #e1e8f3; }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  select { padding: 9px 10px; border-radius: 8px; border: 1px solid var(--line); font-size: 14px; background: #fff; }
+  .examples { display: flex; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
+  .examples button { background: #fff; border: 1px solid var(--line); border-radius: 8px; cursor: pointer;
+                     padding: 4px; display: flex; flex-direction: column; align-items: center; font-size: 12px; color: var(--muted); }
+  .examples img { width: 78px; height: 58px; object-fit: cover; border-radius: 5px; margin-bottom: 3px; }
+  .bar { display: flex; align-items: center; gap: 10px; margin: 8px 0; }
+  .bar .nm { width: 130px; font-size: 13.5px; flex: none; }
+  .bar .track { flex: 1; background: #eef2f8; border-radius: 6px; height: 16px; overflow: hidden; }
+  .bar .fill { height: 100%; background: var(--brand); border-radius: 6px; transition: width .35s ease; }
+  .bar .pct { width: 58px; text-align: right; font-variant-numeric: tabular-nums; font-size: 13.5px; }
+  .result-title { font-size: 20px; font-weight: 700; margin: 4px 0 2px; }
+  .tag { display: inline-block; font-size: 12px; padding: 2px 8px; border-radius: 999px; margin-right: 6px; }
+  .tag.mal { background: #fdecea; color: #b03a2e; }
+  .tag.ben { background: #e9f7ef; color: #1e7d5a; }
+  .tag.mid { background: #fff4e0; color: #9a6a12; }
+  .muted { color: var(--muted); font-size: 13.5px; }
+  .note { background: #fff8e6; border-left: 3px solid var(--warn); padding: 10px 12px; border-radius: 0 8px 8px 0; font-size: 13.5px; }
+  table { border-collapse: collapse; width: 100%; font-size: 13px; }
+  th, td { border: 1px solid var(--line); padding: 7px 8px; text-align: center; }
+  th { background: #f1f5fb; }
+  td.l, th.l { text-align: left; }
+  img.figure { display: block; max-width: 100%; margin: 10px auto 4px; border-radius: 6px; }
+  .cap { text-align: center; color: var(--muted); font-size: 12.5px; }
+  .status { font-size: 13px; padding: 9px 12px; border-radius: 8px; background: #eef4ff; color: #234; margin-bottom: 12px; }
+  .status.err { background: #fdecea; color: #8a2a20; }
+  details summary { cursor: pointer; font-weight: 600; }
+  footer { text-align: center; color: var(--muted); font-size: 12.5px; padding: 18px 0 8px; }
+  code { background: #f1f4f9; padding: 1px 5px; border-radius: 4px; font-size: 12.5px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>🩺 皮肤病变辅助分类系统</h1>
+    <p>基于 HAM10000 皮肤镜图像的四分类深度学习演示 · 《人工智能导论》课程大作业</p>
+    <div class="badges">
+      <span class="badge">3 个对比模型</span>
+      <span class="badge">9,431 张图像 · 4 类</span>
+      <span class="badge">浏览器本地 ONNX 推理</span>
+      <span class="badge">非临床诊断工具</span>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="grid">
+    <div class="card">
+      <h2>1 · 上传一张皮肤镜图像</h2>
+      <div class="drop" id="drop" tabindex="0">
+        <div id="dropHint">
+          <div style="font-size:38px">📷</div>
+          <div class="hint">点击或拖拽图片到这里<br>支持 jpg / png</div>
+        </div>
+        <img id="preview" alt="预览" style="display:none">
+      </div>
+      <input type="file" id="file" accept="image/*" hidden>
+      <div class="examples" id="examples"></div>
+    </div>
+
+    <div class="card">
+      <h2>2 · 选择模型并开始识别</h2>
+      <div class="row" style="margin-bottom:10px">
+        <select id="model"></select>
+        <button class="btn" id="run">开始辅助识别</button>
+        <button class="btn secondary" id="clear">清空</button>
+      </div>
+      <div class="status" id="status">正在加载页面资源…</div>
+      <div id="out">
+        <div class="result-title" id="resTitle">尚无结果</div>
+        <div id="resTag"></div>
+        <div id="bars"></div>
+        <div id="detail" class="muted" style="margin-top:8px"></div>
+        <div id="lat" class="muted"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>⚠️ 医疗伦理与免责声明</h2>
+    <div class="note">
+      本系统仅用于《人工智能导论》课程教学演示与算法探讨，<b>不是临床诊断工具</b>，不能替代执业皮肤科医生的面诊与病理活检。
+      模型仅用 HAM10000 皮肤镜图像训练，日常手机拍摄、光照不均、模糊或非皮肤镜图像会显著降低可靠性。
+      任何健康问题请及时就医。
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>模型与测试集指标（真实评估结果）</h2>
+    <div class="muted" style="margin-bottom:8px" id="datasetLine"></div>
+    <div style="overflow-x:auto">
+      <table id="metricsTable">
+        <thead><tr>
+          <th class="l">模型</th><th>Accuracy</th><th>Macro-F1</th><th>恶性病变召回率</th><th>参数量</th><th>单张推理</th>
+        </tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <div class="cap">测试集 1,415 张；推理耗时为训练环境 RTX 5060 单张前向中位数，浏览器内耗时取决于设备。</div>
+    <img class="figure" src="assets/model_comparison.png" alt="模型对比">
+    <div class="cap">图 1　Accuracy / Macro-F1 / 参数量对比</div>
+    <img class="figure" src="assets/training_curves.png" alt="训练曲线">
+    <div class="cap">图 2　三个模型的训练过程曲线</div>
+    <details style="margin-top:14px">
+      <summary>查看混淆矩阵（按行归一化）</summary>
+      <div class="grid" style="margin-top:10px">
+        <div><img class="figure" src="assets/confusion_matrix_ResNet18_normalized.png" alt="ResNet18 混淆矩阵"><div class="cap">ResNet18</div></div>
+        <div><img class="figure" src="assets/confusion_matrix_MobileNetV2_normalized.png" alt="MobileNetV2 混淆矩阵"><div class="cap">MobileNetV2</div></div>
+        <div><img class="figure" src="assets/confusion_matrix_CustomCNN_normalized.png" alt="CustomCNN 混淆矩阵"><div class="cap">自建 CNN</div></div>
+      </div>
+    </details>
+  </div>
+
+  <div class="card">
+    <h2>关于本项目</h2>
+    <p class="muted" style="margin-top:0">
+      数据：HAM10000（Harvard Dataverse, doi:10.7910/DVN/DBW86T），筛选 nv / mel / bkl / bcc 四类共 9,431 张，
+      按 70/15/15 分层划分（训练 6,601 / 验证 1,415 / 测试 1,415）。
+      模型：自建 4 层 CNN 基线、ImageNet 预训练 ResNet18、MobileNetV2；
+      训练使用带类别权重的交叉熵、Adam、ReduceLROnPlateau 与按验证 Macro-F1 的早停。
+    </p>
+    <p class="muted">
+      本页把训练好的三个模型导出为 ONNX，使用 <code>onnxruntime-web</code> 在<b>浏览器本地</b>完成推理，
+      图片不会上传到任何服务器，纯静态页面可直接托管在 GitHub Pages。
+      源码与训练脚本见 <a id="repoLink" href="#" target="_blank" rel="noopener">GitHub 仓库</a>。
+    </p>
+  </div>
+</main>
+
+<footer>《人工智能导论》课程大作业 · 仅供教学演示 · 不构成医疗建议</footer>
+
+<script src="lib/ort.min.js"></script>
+<script>
+// ---------------------------- 页面基础逻辑 ----------------------------
+const REPO = "https://github.com/GaAs-amazing/skin-lesion-classifier-demo";
+document.getElementById("repoLink").href = REPO;
+
+const CLASS_ORDER = ["nv", "mel", "bkl", "bcc"];
+const CLASS_INFO = {
+  nv:  {cn: "色素痣",        type: "良性病变",     tag: "ben", desc: "最常见的良性皮肤肿瘤，通常由黑色素细胞良性增生引起。绝大多数无需特殊治疗，建议定期观察形态、大小及色泽变化。"},
+  mel: {cn: "黑色素瘤",      type: "高度恶性病变", tag: "mal", desc: "一种恶性程度极高的皮肤癌，通常由恶性黑色素细胞异常增殖引起。早期手术切除治愈率高。若发现形状不对称、边缘不规则或颜色斑驳，请立即就医。"},
+  bkl: {cn: "良性角化病变",  type: "良性病变",     tag: "ben", desc: "包括脂溢性角化病（老年斑）等，为表皮良性角化过度病变，常见于中老年人面部及躯干，一般对健康无直接威胁。"},
+  bcc: {cn: "基底细胞癌",    type: "低度恶性病变", tag: "mid", desc: "最常见的非黑色素瘤皮肤癌。生长缓慢、侵袭性较弱、极少转移，但若长期不处理会破坏周围皮肤组织，需及时手术切除。"}
+};
+
+const MODEL_META = {
+  CustomCNN:   {label: "自建CNN (Baseline)", file: "models/custom_cnn.onnx"},
+  ResNet18:    {label: "ResNet18 (迁移学习)", file: "models/resnet18.onnx"},
+  MobileNetV2: {label: "MobileNetV2 (轻量化)", file: "models/mobilenet_v2.onnx"}
+};
+
+const els = {
+  drop: document.getElementById("drop"),
+  dropHint: document.getElementById("dropHint"),
+  preview: document.getElementById("preview"),
+  file: document.getElementById("file"),
+  model: document.getElementById("model"),
+  run: document.getElementById("run"),
+  clear: document.getElementById("clear"),
+  status: document.getElementById("status"),
+  examples: document.getElementById("examples"),
+  resTitle: document.getElementById("resTitle"),
+  resTag: document.getElementById("resTag"),
+  bars: document.getElementById("bars"),
+  detail: document.getElementById("detail"),
+  lat: document.getElementById("lat"),
+};
+
+let currentImage = null;       // HTMLImageElement
+let sessions = {};             // modelKey -> InferenceSession
+let sessionPromise = {};       // modelKey -> Promise<session>
+let busy = false;
+
+function setStatus(msg, isErr) {
+  els.status.textContent = msg;
+  els.status.classList.toggle("err", !!isErr);
+}
+
+// ---------------------------- 示例图与指标表 ----------------------------
+async function loadSiteData() {
+  try {
+    const r = await fetch("metrics.json", {cache: "no-store"});
+    const data = await r.json();
+    const ds = data.dataset;
+    document.getElementById("datasetLine").textContent =
+      `数据集 ${ds.name} · 4 类共 ${ds.total.toLocaleString()} 张 · 训练 ${ds.splits.train} / 验证 ${ds.splits.val} / 测试 ${ds.splits.test}`;
+    const tbody = document.querySelector("#metricsTable tbody");
+    tbody.innerHTML = data.models.map(m => `<tr>
+      <td class="l">${m.display_name}</td>
+      <td>${(m.accuracy*100).toFixed(2)}%</td>
+      <td>${m.macro_f1.toFixed(4)}</td>
+      <td>${(m.malignant_recall*100).toFixed(2)}%</td>
+      <td>${m.params_millions.toFixed(2)} M</td>
+      <td>${m.latency_median_ms.toFixed(2)} ms</td>
+    </tr>`).join("");
+  } catch (e) {
+    document.getElementById("datasetLine").textContent = "指标数据加载失败";
+  }
+}
+
+function buildExamples() {
+  const items = [
+    ["nv", "色素痣 nv"], ["mel", "黑色素瘤 mel"],
+    ["bkl", "良性角化 bkl"], ["bcc", "基底细胞癌 bcc"],
+  ];
+  els.examples.innerHTML = "";
+  items.forEach(([cls, label]) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.innerHTML = `<img src="examples/example_${cls}.jpg" alt="${label}"><span>${label}</span>`;
+    b.onclick = () => loadImageFromUrl(`examples/example_${cls}.jpg`);
+    els.examples.appendChild(b);
+  });
+}
+
+async function loadImageFromUrl(url) {
+  setStatus("正在加载示例图片…");
+  const img = new Image();
+  img.crossOrigin = "anonymous";
+  img.onload = () => { showImage(img, url); setStatus("示例已载入，点击「开始辅助识别」"); };
+  img.onerror = () => setStatus("示例图加载失败", true);
+  img.src = url;
+}
+
+function showImage(img, src) {
+  currentImage = img;
+  els.preview.src = img.src;
+  els.preview.style.display = "block";
+  els.dropHint.style.display = "none";
+}
+
+function handleFile(file) {
+  if (!file) return;
+  if (!file.type.startsWith("image/")) { setStatus("请选择图片文件（jpg/png）", true); return; }
+  const url = URL.createObjectURL(file);
+  const img = new Image();
+  img.onload = () => { showImage(img, url); setStatus("图片已载入，点击「开始辅助识别」"); };
+  img.onerror = () => setStatus("图片读取失败", true);
+  img.src = url;
+}
+
+// ---------------------------- 预处理与推理 ----------------------------
+function preprocess(img) {
+  // 与训练时验证/测试 transform 严格一致：Resize(224,224) -> /255 -> ImageNet 归一化
+  const S = 224;
+  const c = document.createElement("canvas");
+  c.width = S; c.height = S;
+  const ctx = c.getContext("2d");
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(img, 0, 0, S, S);
+  const {data} = ctx.getImageData(0, 0, S, S);
+  const mean = [0.485, 0.456, 0.406], std = [0.229, 0.224, 0.225];
+  const tensor = new Float32Array(3 * S * S);
+  for (let i = 0; i < S * S; i++) {
+    for (let ch = 0; ch < 3; ch++) {
+      const v = data[i * 4 + ch] / 255.0;
+      tensor[ch * S * S + i] = (v - mean[ch]) / std[ch];
+    }
+  }
+  return new ort.Tensor("float32", tensor, [1, 3, S, S]);
+}
+
+function softmax(arr) {
+  const m = Math.max(...arr);
+  const ex = arr.map(v => Math.exp(v - m));
+  const s = ex.reduce((a, b) => a + b, 0);
+  return ex.map(v => v / s);
+}
+
+async function ensureModel(key) {
+  if (sessions[key]) return sessions[key];
+  if (!sessionPromise[key]) {
+    const file = MODEL_META[key].file;
+    sessionPromise[key] = ort.InferenceSession.create(file, {
+      executionProviders: ["wasm"],
+      graphOptimizationLevel: "all",
+    }).then(s => { sessions[key] = s; return s; });
+  }
+  return sessionPromise[key];
+}
+
+function renderResult(probs, modelKey, latencyMs) {
+  const pairs = CLASS_ORDER.map((c, i) => [c, probs[i]]);
+  pairs.sort((a, b) => b[1] - a[1]);
+  const [topCls, topP] = pairs[0];
+  const info = CLASS_INFO[topCls];
+
+  els.resTitle.textContent = `识别结果：${info.cn}（${topCls}）`;
+  els.resTag.innerHTML = `<span class="tag ${info.tag}">${info.type}</span>` +
+    `<span class="tag" style="background:#eef2f8;color:#456">${(topP * 100).toFixed(2)}% 置信度</span>`;
+
+  els.bars.innerHTML = CLASS_ORDER.map(c => {
+    const p = probs[CLASS_ORDER.indexOf(c)];
+    return `<div class="bar">
+      <div class="nm">${CLASS_INFO[c].cn} (${c})</div>
+      <div class="track"><div class="fill" style="width:${(p * 100).toFixed(1)}%"></div></div>
+      <div class="pct">${(p * 100).toFixed(2)}%</div>
+    </div>`;
+  }).join("");
+
+  let hint;
+  if (topP >= 0.8) hint = "模型对该判断较为确信。";
+  else if (topP >= 0.55) hint = "模型置信度中等，建议结合其他检查综合判断。";
+  else hint = "⚠️ 模型置信度较低，各分类概率接近，该结果参考价值有限。";
+
+  els.detail.innerHTML = `<div style="margin-top:10px"><b>医学科普：</b>${info.desc}</div>
+    <div style="margin-top:8px">${hint}</div>`;
+  els.lat.textContent = `模型 ${MODEL_META[modelKey].label} · 浏览器推理耗时 ${latencyMs.toFixed(1)} ms · 设备 ${navigator.userAgent.includes("Mobile") ? "移动端" : "桌面端"}`;
+}
+
+async function run() {
+  if (busy) return;
+  if (!currentImage) { setStatus("请先上传或选择一张图片", true); return; }
+  const key = els.model.value;
+  busy = true;
+  els.run.disabled = true;
+  try {
+    setStatus(`正在加载 ${MODEL_META[key].label} 模型（首次加载需要下载权重文件）…`);
+    const t0 = performance.now();
+    const sess = await ensureModel(key);
+    const tLoad = performance.now() - t0;
+
+    setStatus("模型已就绪，正在推理…");
+    const input = preprocess(currentImage);
+    const t1 = performance.now();
+    const out = await sess.run({input});
+    const t2 = performance.now();
+    const probs = softmax(Array.from(out.logits.data));
+    renderResult(probs, key, (t2 - t1));
+    setStatus(`推理完成（模型加载 ${(tLoad / 1000).toFixed(1)} s，推理 ${(t2 - t1).toFixed(1)} ms）`);
+  } catch (e) {
+    console.error(e);
+    setStatus("推理失败：" + (e && e.message ? e.message : e), true);
+  } finally {
+    busy = false;
+    els.run.disabled = false;
+  }
+}
+
+// ---------------------------- 事件绑定与初始化 ----------------------------
+els.drop.onclick = () => els.file.click();
+els.drop.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") els.file.click(); };
+els.file.onchange = (e) => handleFile(e.target.files[0]);
+els.drop.addEventListener("dragover", (e) => { e.preventDefault(); els.drop.style.borderColor = "#2f6fd0"; });
+els.drop.addEventListener("dragleave", () => { els.drop.style.borderColor = "#b9c6da"; });
+els.drop.addEventListener("drop", (e) => {
+  e.preventDefault();
+  els.drop.style.borderColor = "#b9c6da";
+  handleFile(e.dataTransfer.files[0]);
+});
+els.run.onclick = run;
+els.clear.onclick = () => {
+  currentImage = null;
+  els.preview.style.display = "none";
+  els.preview.removeAttribute("src");
+  els.dropHint.style.display = "block";
+  els.file.value = "";
+  els.resTitle.textContent = "尚无结果";
+  els.resTag.innerHTML = "";
+  els.bars.innerHTML = "";
+  els.detail.innerHTML = "";
+  els.lat.textContent = "";
+  setStatus("已清空，请上传或选择一张图片");
+};
+
+async function init() {
+  for (const key of Object.keys(MODEL_META)) {
+    const o = document.createElement("option");
+    o.value = key;
+    o.textContent = MODEL_META[key].label;
+    els.model.appendChild(o);
+  }
+  els.model.value = "ResNet18";
+  buildExamples();
+  await loadSiteData();
+
+  // 配置 onnxruntime-web 的 wasm 路径（绝对 URL，浏览器才能正确解析 ESM 模块）
+  if (window.ort) {
+    ort.env.wasm.wasmPaths = new URL("lib/", location.href).href;
+    ort.env.wasm.numThreads = 1;   // 单线程最稳妥，GitHub Pages 无需 COOP/COEP
+    setStatus("资源加载完成。上传图片后点击「开始辅助识别」（首次使用某个模型需下载对应权重）");
+  } else {
+    setStatus("onnxruntime-web 加载失败，请检查网络后刷新", true);
+  }
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", init);
+} else {
+  init();
+}
+</script>
+</body>
+</html>

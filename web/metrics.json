@@ -1,0 +1,65 @@
+{
+  "dataset": {
+    "name": "HAM10000",
+    "total": 9431,
+    "classes": ["nv", "mel", "bkl", "bcc"],
+    "class_names": {"nv": "色素痣", "mel": "黑色素瘤", "bkl": "良性角化病变", "bcc": "基底细胞癌"},
+    "splits": {"train": 6601, "val": 1415, "test": 1415}
+  },
+  "models": [
+    {
+      "key": "CustomCNN",
+      "display_name": "自建CNN (Baseline)",
+      "accuracy": 0.6269,
+      "macro_precision": 0.4892,
+      "macro_recall": 0.6006,
+      "macro_f1": 0.5067,
+      "weighted_f1": 0.6655,
+      "malignant_recall": 0.7172,
+      "params_millions": 1.207,
+      "latency_median_ms": 1.76,
+      "per_class": {
+        "nv": {"precision": 0.945, "recall": 0.644, "f1": 0.766},
+        "mel": {"precision": 0.302, "recall": 0.719, "f1": 0.426},
+        "bkl": {"precision": 0.374, "recall": 0.442, "f1": 0.406},
+        "bcc": {"precision": 0.336, "recall": 0.597, "f1": 0.43}
+      }
+    },
+    {
+      "key": "ResNet18",
+      "display_name": "ResNet18 (迁移学习)",
+      "accuracy": 0.8481,
+      "macro_precision": 0.7428,
+      "macro_recall": 0.8216,
+      "macro_f1": 0.7758,
+      "weighted_f1": 0.8554,
+      "malignant_recall": 0.8279,
+      "params_millions": 11.179,
+      "latency_median_ms": 3.77,
+      "per_class": {
+        "nv": {"precision": 0.96, "recall": 0.866, "f1": 0.911},
+        "mel": {"precision": 0.584, "recall": 0.79, "f1": 0.672},
+        "bkl": {"precision": 0.677, "recall": 0.812, "f1": 0.738},
+        "bcc": {"precision": 0.75, "recall": 0.818, "f1": 0.783}
+      }
+    },
+    {
+      "key": "MobileNetV2",
+      "display_name": "MobileNetV2 (轻量化)",
+      "accuracy": 0.8502,
+      "macro_precision": 0.742,
+      "macro_recall": 0.8128,
+      "macro_f1": 0.7736,
+      "weighted_f1": 0.8541,
+      "malignant_recall": 0.7746,
+      "params_millions": 2.229,
+      "latency_median_ms": 6.57,
+      "per_class": {
+        "nv": {"precision": 0.942, "recall": 0.885, "f1": 0.912},
+        "mel": {"precision": 0.614, "recall": 0.677, "f1": 0.644},
+        "bkl": {"precision": 0.686, "recall": 0.794, "f1": 0.736},
+        "bcc": {"precision": 0.726, "recall": 0.896, "f1": 0.802}
+      }
+    }
+  ]
+}
